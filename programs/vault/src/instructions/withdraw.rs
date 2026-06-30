@@ -7,6 +7,7 @@ pub struct Withdraw<'info> {
     #[account(mut)]
     pub owner: Signer<'info>,
     #[account(
+        mut,
         seeds = [VAULT_SEED.as_bytes(), owner.key().as_ref()],
         bump = vault_pda.bump,
     )]
