@@ -6,7 +6,7 @@ use crate::{Vault, VAULT_SEED};
 pub struct Initialize<'info> {
     #[account(mut)]
     pub payer: Signer<'info>,
-    pub owner: SystemAccount<'info>,
+    pub owner: Signer<'info>,
     #[account(
         init,
         payer = payer,

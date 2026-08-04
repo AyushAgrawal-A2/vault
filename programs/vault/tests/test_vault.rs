@@ -27,6 +27,28 @@ fn test_vault() {
     )
     .unwrap();
 
+    // initializing a vault for an owner who did not sign is rejected
+    let mut metas = vault::accounts::Initialize {
+        payer: payer.pubkey(),
+        owner: owner.pubkey(),
+        vault_pda,
+        system_program: system_program::id(),
+    }
+    .to_account_metas(None);
+    for meta in metas.iter_mut() {
+        if meta.pubkey == owner.pubkey() {
+            meta.is_signer = false;
+        }
+    }
+    let instruction =
+        Instruction::new_with_bytes(program_id, &vault::instruction::Initialize {}.data(), metas);
+    let blockhash = svm.latest_blockhash();
+    let msg = Message::new_with_blockhash(&[instruction], Some(&payer.pubkey()), &blockhash);
+    let tx =
+        VersionedTransaction::try_new(VersionedMessage::Legacy(msg), &[payer.insecure_clone()])
+            .unwrap();
+    assert!(svm.send_transaction(tx).is_err());
+
     let instruction = Instruction::new_with_bytes(
         program_id,
         &vault::instruction::Initialize {}.data(),
@@ -40,9 +62,11 @@ fn test_vault() {
     );
     let blockhash = svm.latest_blockhash();
     let msg = Message::new_with_blockhash(&[instruction], Some(&payer.pubkey()), &blockhash);
-    let tx =
-        VersionedTransaction::try_new(VersionedMessage::Legacy(msg), &[payer.insecure_clone()])
-            .unwrap();
+    let tx = VersionedTransaction::try_new(
+        VersionedMessage::Legacy(msg),
+        &[payer.insecure_clone(), owner.insecure_clone()],
+    )
+    .unwrap();
     svm.send_transaction(tx).unwrap();
     let vault_account = svm.get_account(&vault_pda).unwrap();
     let vault_data = Vault::try_deserialize(&mut vault_account.data.as_slice()).unwrap();
